@@ -1,0 +1,14 @@
+{
+  "name": "iron-frontier-online",
+  "version": "1.0.0",
+  "description": "Iron Frontier RTS: lockstep WebSocket server for online play (up to 4 players, bots fill empty seats)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/net.test.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0" },
+  "license": "UNLICENSED",
+  "private": true
+}
