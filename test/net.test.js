@@ -5,7 +5,7 @@
 const { spawn } = require('child_process');
 const path = require('path');
 const WebSocket = require('ws');
-const SIM = require('./sim.js');
+const SIM = require('../src/sim.js');
 
 const PORT = 18000 + Math.floor(Math.random() * 1000);
 const LAT = 200, END = 1500;
@@ -28,7 +28,7 @@ function client(name) {
     c.msgs.push(m.t);
     if (m.t === 'joined') { c.code = m.code; c.token = m.token; }
     if (m.t === 'lobby') c.lobby = m;
-    if (m.t === 'start') { c.you = m.you; if (!c.game) c.game = new SIM.Game({ seed: m.seed, factions: m.factions, bots: m.bots, headless: true }); }
+    if (m.t === 'start') { c.you = m.you; if (!c.game) c.game = new SIM.Game({ seed: m.seed, map: m.map, factions: m.factions, bots: m.bots, headless: true }); }
     if (m.t === 'turn') c.turns.set(m.n, m.c);
     if (m.t === 'turns') m.list.forEach((cs, i) => c.turns.set(m.from + i, cs));
     if (m.t === 'desync') c.desync = true;
@@ -56,11 +56,13 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   A.send({ t: 'setSlot', i: 1, kind: 'open' });
   A.send({ t: 'setSlot', i: 2, kind: 'bot', diff: 2 });
   A.send({ t: 'setSlot', i: 3, kind: 'bot', diff: 0 });
+  A.send({ t: 'setMap', map: 'canyon' });
   await wait(900);
   B.connect(c => c.send({ t: 'join', code: A.code, name: 'Bravo', fac: 'league' }));
   await wait(900);
   B.send({ t: 'ready', v: true });
   await wait(900);
+  if (!A.lobby || A.lobby.map !== 'canyon') fail('host map choice did not reach the lobby');
   if (!A.lobby || A.lobby.slots.filter(s => s.kind === 'human').length !== 2) fail('lobby did not seat two humans: ' + JSON.stringify(A.lobby));
   A.send({ t: 'start' });
 
@@ -74,6 +76,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
       outer: for (let dy = -4; dy <= 5; dy++) for (let dx = -4; dx <= 5; dx++) if (g.canPlace(A.you, 'power', cc.tx + dx, cc.ty + dy)) { A.send({ t: 'cmd', c: { t: 'place', x: cc.tx + dx, y: cc.ty + dy } }); placed = true; break outer; }
     }
     if (g.tick === 400) A.send({ t: 'cmd', c: { t: 'build', kind: 'barracks' } });
+    if (g.tick === 700) { const b = g.ents.find(e => e.owner === A.you && e.kind === 'power'); if (b) A.send({ t: 'cmd', c: { t: 'repair', bid: b.id } }); }
+    if (g.tick === 1300) { const b = g.ents.find(e => e.owner === A.you && e.kind === 'power'); if (b) A.send({ t: 'cmd', c: { t: 'sell', bid: b.id } }); }
     if (g.tick % 97 === 0) { const us = g.ents.filter(e => e.owner === A.you && !e.isB).map(e => e.id); A.send({ t: 'cmd', c: { t: 'move', ids: us, x: 20000 + (g.tick % 7) * 1000, y: 14000, am: true } }); }
   };
   B.onTick = g => {
@@ -95,6 +99,6 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const pa = A.game.players[A.you];
   const built = A.game.ents.filter(e => e.owner === A.you && e.isB).map(e => e.kind);
   console.log(`PASS: ${ha.length} hashes identical through tick ${END} with ${LAT} ms latency;` +
-    ` B dropped at tick 300 and rejoined by replaying turns; A buildings: ${built.join(', ')}; credits ${pa.cr}; players ${A.game.np}; final hash ${ha[ha.length - 1].toString(16)}`);
+    ` B dropped at tick 300 and rejoined by replaying turns; A buildings: ${built.join(', ')}; credits ${pa.cr}; players ${A.game.np}; map ${A.game.map}; final hash ${ha[ha.length - 1].toString(16)}`);
   srv.kill(); process.exit(0);
 })().catch(e => fail(e.stack));

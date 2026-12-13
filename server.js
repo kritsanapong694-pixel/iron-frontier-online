@@ -16,7 +16,8 @@ const ROOM_IDLE_MS = 10 * 60 * 1000;
 const PUB = path.join(__dirname, 'public');
 const DEBUG_DIR = path.join(__dirname, 'debug');
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const CMD_TYPES = new Set(['move', 'attack', 'harv', 'stop', 'build', 'cancel', 'place', 'train', 'untrain', 'rally', 'surrender']);
+const CMD_TYPES = new Set(['move', 'attack', 'harv', 'stop', 'build', 'cancel', 'place', 'train', 'untrain', 'rally', 'repair', 'sell', 'surrender']);
+const MAPS = new Set(['random', 'frontier', 'canyon', 'lakes', 'plains']);
 const FACS = new Set(['union', 'league']);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.ico': 'image/x-icon' };
 
@@ -51,12 +52,12 @@ const humans = r => r.slots.filter(s => s.kind === 'human');
 
 function lobby(r) {
   const slots = r.slots.map(s => ({ kind: s.kind, name: s.name || '', fac: s.fac, ready: !!s.ready, diff: s.diff, online: !!s.conn }));
-  r.slots.forEach((s, i) => { if (s.kind === 'human') send(s.conn, { t: 'lobby', code: r.code, host: r.host, you: i, slots, started: r.started }); });
+  r.slots.forEach((s, i) => { if (s.kind === 'human') send(s.conn, { t: 'lobby', code: r.code, host: r.host, you: i, slots, map: r.mapName, started: r.started }); });
 }
 function broadcast(r, m) { const j = JSON.stringify(m); for (const s of r.slots) if (s.kind === 'human' && s.conn && s.conn.readyState === 1) s.conn.send(j); }
 
 function startMsg(r, slotIdx) {
-  return { t: 'start', code: r.code, seed: r.seed, factions: r.factions, bots: r.bots, names: r.names, you: r.map[slotIdx], tickMs: TICK_MS };
+  return { t: 'start', code: r.code, seed: r.seed, map: r.mapName, factions: r.factions, bots: r.bots, names: r.names, you: r.map[slotIdx], tickMs: TICK_MS };
 }
 
 function pump(r) {
@@ -83,7 +84,7 @@ function startRoom(r) {
   r.t0 = Date.now() + 300;
   r.slots.forEach((s, i) => { if (s.kind === 'human') send(s.conn, startMsg(r, i)); });
   r.timer = setInterval(() => pump(r), Math.max(4, Math.floor(TICK_MS / 3)));
-  log('room', r.code, 'started', r.names.join(' / '), 'seed', r.seed);
+  log('room', r.code, 'started', r.names.join(' / '), 'map', r.mapName, 'seed', r.seed);
 }
 
 function endRoom(r, why) {
@@ -119,7 +120,7 @@ function onMsg(ws, m) {
     case 'create': {
       if (r) return;
       const code = newCode();
-      r = { code, host: 0, started: false, ended: false, paused: false, created: Date.now(), lastActive: Date.now(),
+      r = { code, host: 0, mapName: 'random', started: false, ended: false, paused: false, created: Date.now(), lastActive: Date.now(),
         slots: [0, 1, 2, 3].map(i => ({ kind: i === 1 ? 'bot' : i === 0 ? 'human' : 'closed', diff: 1, fac: i % 2 ? 'league' : 'union', ready: false })) };
       const token = crypto.randomBytes(12).toString('hex');
       Object.assign(r.slots[0], { name: clean(m.name, 20) || 'ผู้เล่น 1', fac: FACS.has(m.fac) ? m.fac : 'union', ready: true, token, conn: ws });
@@ -167,6 +168,11 @@ function onMsg(ws, m) {
       if (!['open', 'closed', 'bot'].includes(m.kind)) return;
       s.kind = m.kind; s.diff = Math.max(0, Math.min(2, m.diff | 0));
       if (FACS.has(m.fac)) s.fac = m.fac;
+      return lobby(r);
+    }
+    case 'setMap': {
+      if (!r || r.started || ws.slot !== r.host || !MAPS.has(m.map)) return;
+      r.mapName = m.map;
       return lobby(r);
     }
     case 'kick': {

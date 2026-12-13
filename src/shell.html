@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Iron Frontier</title>
+<meta name="claude:search" content="Iron Frontier is an original 1990s-style real-time strategy game played in the browser against one or three computer opponents in a four-way free-for-all, or online through a self-hosted Node server. Players harvest blue ore, build a base with power plants, barracks and a tank factory, train infantry and tanks, and destroy the enemy base. It has pixel-art sprites with CRT scanlines, four map types (frontier, desert canyon, frozen lakes, open plains), eleven unit types including flamethrowers, snipers and artillery, veteran ranks, building repair and selling, smooth camera scrolling and zoom, a settings menu for scroll speed, volume, graphics and key bindings, fog of war and a deterministic simulation with replay verification. Thai-language interface.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--steel:#2a2e27;--steel2:#373c33;--hi:#596150;--lo:#15170f;--ink:#e9ecdf;--mut:#9aa38c;--acc:#ff5a36;--ore:#53d6ff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#0b0c09;color:var(--ink);font:15px/1.45 "Chakra Petch",system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--ore);outline-offset:1px}
+#app{display:flex;height:100vh;height:100dvh}
+#wrap{flex:1;position:relative;background:#000}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;touch-action:none}
+#side{width:244px;flex:none;display:flex;flex-direction:column;gap:6px;padding:6px 8px;background:linear-gradient(90deg,#1d201a,var(--steel) 12%,var(--steel));border-left:2px solid var(--lo);box-shadow:inset 2px 0 0 var(--hi);overflow-y:auto;user-select:none}
+.brand{display:flex;justify-content:space-between;align-items:baseline;padding:2px 4px 0}
+.brand b{font-weight:700;font-size:20px;letter-spacing:.02em;line-height:1}
+.brand span{font-size:12px;color:var(--mut)}
+.panel{background:var(--lo);border:1px solid #0a0b07;box-shadow:inset 1px 1px 0 #000,1px 1px 0 var(--hi);border-radius:2px}
+.stats{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:6px 8px;align-items:center}
+.stats .cr{font-size:22px;font-weight:700;color:#d9f5a6;font-variant-numeric:tabular-nums;line-height:1.1}
+.stats small{color:var(--mut);font-size:12px}
+#pw{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center;font-size:12px;color:var(--mut)}
+#pw .bars{position:relative;height:10px;background:#0a0b07;border:1px solid #000}
+#pw .bars i{position:absolute;left:0;top:0;height:4px;background:#4fe05a}
+#pw .bars i+i{top:5px;background:#e8c23a}
+#pw.low .bars i+i{background:var(--acc)}#pw.low{color:var(--acc)}
+#mini{width:min(100%,184px);aspect-ratio:1;display:block;margin:0 auto;image-rendering:pixelated;cursor:crosshair;touch-action:none}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cols h3{margin:0 0 2px;font-size:12px;font-weight:600;color:var(--mut)}
+.col{display:flex;flex-direction:column;gap:4px}
+.it{position:relative;display:grid;grid-template-rows:32px auto auto;justify-items:center;padding:3px 2px 4px;background:linear-gradient(#41473b,#30352c);border:1px solid #0c0d09;box-shadow:inset 1px 1px 0 #6a7360,inset -1px -1px 0 #1c1f18;border-radius:2px;overflow:hidden;min-height:62px}
+.it:hover{background:linear-gradient(#4b5244,#373c32)}
+.it:active{box-shadow:inset 1px 1px 0 #1c1f18}
+.it canvas{width:51px;height:32px;image-rendering:pixelated}
+.it .nm{font-size:12px;line-height:1.15;text-align:center;font-weight:600}
+.it .co{font-size:12px;color:#c9e59a;font-variant-numeric:tabular-nums}
+.it .pg{position:absolute;inset:0;background:linear-gradient(transparent,rgba(83,214,255,.28));clip-path:inset(calc(100% - var(--p,0%)) 0 0 0);pointer-events:none}
+.it .bd{position:absolute;top:2px;right:3px;font-size:12px;font-weight:700;color:#fff;text-shadow:0 1px 0 #000}
+.it.lock{filter:grayscale(1) brightness(.5);cursor:not-allowed}
+.it.busy{filter:brightness(.65)}
+.it.poor .co{color:var(--acc)}
+.it.ready{animation:rdy .8s steps(2) infinite}.it.ready .bd{left:0;right:0;text-align:center;top:auto;bottom:22px;background:rgba(0,0,0,.6)}
+@keyframes rdy{50%{box-shadow:inset 0 0 0 2px #7dff8a}}
+#info{position:absolute;left:8px;bottom:30px;width:230px;padding:6px 8px;font-size:13px;background:rgba(21,23,15,.86);pointer-events:none}#info:empty{display:none}
+#info .nm2{font-weight:700;font-size:14px}#info em{color:var(--acc);font-style:normal;font-size:12px}
+#info .hp{height:5px;background:#000;margin:4px 0}#info .hp i{display:block;height:100%;background:#4fe05a}
+#info .sm,#info .hint{color:var(--mut);font-size:12px}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.tools button{min-height:30px;padding:4px;font-size:13px;background:#30352c;border:1px solid #0c0d09;box-shadow:inset 1px 1px 0 #5c6452;border-radius:2px}
+.tools button.on{color:#d9f5a6}
+.tools #bQuit{color:#ffb19e}
+.ov{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,rgba(40,48,30,.86),rgba(5,6,4,.96));z-index:5;padding:16px;overflow:auto}
+.ov[hidden]{display:none}
+.card{width:min(760px,100%);background:var(--steel);border:2px solid var(--lo);box-shadow:inset 1px 1px 0 var(--hi),0 20px 60px #000;padding:22px;border-radius:3px}
+.card h1{margin:0;font-size:46px;line-height:1.05;font-weight:700}
+.card h1 span{color:var(--acc)}
+.card .sub{margin:6px 0 18px;color:var(--mut);font-size:16px}
+.facs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:16px}
+.fac{display:grid;grid-template-columns:104px 1fr;gap:10px;align-items:center;text-align:left;padding:10px;background:#1f231b;border:2px solid #0c0d09;border-radius:3px}
+.fac canvas{width:104px;height:104px;image-rendering:pixelated;background:#4a6a2b;border:1px solid #000}
+.fac b{font-size:19px;display:block}.fac p{margin:2px 0 0;font-size:13px;color:var(--mut)}
+.fac.on{border-color:#7dff8a;background:#28301f}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.row label{color:var(--mut);font-size:14px;min-width:90px}
+.seg button{min-height:40px;padding:6px 14px;background:#1f231b;border:1px solid #0c0d09;border-radius:2px}
+.seg button.on{background:#3c4a2a;color:#d9f5a6;border-color:#7dff8a}
+input[type=number]{width:130px;min-height:40px;font:16px "Chakra Petch",sans-serif;background:#11130d;color:var(--ink);border:1px solid #000;padding:6px 8px;border-radius:2px}
+.go{min-height:52px;padding:10px 28px;font-size:20px;font-weight:700;background:var(--acc);color:#1a0b05;border:0;border-radius:2px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+.go:hover{filter:brightness(1.1)}
+.note{font-size:13px;color:var(--mut);margin:12px 0 0}.note.bad{color:#ffb19e}.note.warn{color:#ffd34a}
+.tabs2{display:flex;gap:4px;margin:0 0 6px;border-bottom:2px solid var(--lo)}
+.tabs2 button{min-height:42px;padding:8px 16px;background:#1f231b;border:1px solid #0c0d09;border-bottom:0;border-radius:3px 3px 0 0;color:var(--mut)}
+.tabs2 button.on{background:#3c4a2a;color:var(--ink)}
+input:not([type]){min-height:40px;font:16px "Chakra Petch",sans-serif;background:#11130d;color:var(--ink);border:1px solid #000;padding:6px 8px;border-radius:2px;width:min(320px,100%)}
+select{min-height:36px;font:15px "Chakra Petch",sans-serif;background:#11130d;color:var(--ink);border:1px solid #000;border-radius:2px;padding:4px}
+.code{font:700 28px ui-monospace,monospace;letter-spacing:.12em;color:#d9f5a6}
+.btn2.sm{min-height:36px;padding:4px 10px;font-size:13px}
+#lSlots{display:grid;gap:6px;margin:8px 0}
+.slot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 10px;background:#1f231b;border:1px solid #0c0d09;border-radius:2px}
+.slot i{width:14px;height:14px;flex:none;border:1px solid #000}.slot b{flex:1 1 160px}.slot span{color:var(--mut);font-size:13px}.slot.off{opacity:.55}
+.tools button:disabled{opacity:.4;cursor:not-allowed}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px;margin:12px 0}
+.keys kbd{font:600 13px ui-monospace,monospace;background:#11130d;border:1px solid #000;padding:2px 6px;border-radius:2px;white-space:nowrap}
+#endS{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:14px 0}
+#endS div{background:#1f231b;padding:8px 10px;border-radius:2px}#endS span{display:block;font-size:12px;color:var(--mut)}#endS b{font-size:22px}
+#end h1{color:var(--acc)}#end.win h1{color:#7dff8a}
+#vres{font-size:13px;color:#c9e59a;min-height:20px;overflow-wrap:anywhere}
+.btn2{min-height:44px;padding:8px 16px;background:#30352c;border:1px solid #0c0d09;box-shadow:inset 1px 1px 0 #5c6452;border-radius:2px}
+#pause{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.5);font-size:38px;font-weight:700;z-index:2;cursor:pointer}
+#pause[hidden]{display:none}
+@media(max-width:700px){#side{width:200px}.card h1{font-size:34px}.mapbox{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.it.ready{animation:none;box-shadow:inset 0 0 0 2px #7dff8a}}
+
+/* ---- 90s chrome ---- */
+body{background:#050604}
+#side{background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px),linear-gradient(90deg,#1b1e17,#2c3128 14%,#2a2e26 86%,#1f221b);box-shadow:inset 2px 0 0 #59614f,inset -1px 0 0 #000}
+#side::before{content:'';display:block;height:4px;margin:-6px -8px 0;background:repeating-linear-gradient(90deg,#e2b630 0 8px,#1c1c1c 8px 16px)}
+.brand b{font-family:"Chakra Petch";letter-spacing:.06em;color:#d9f5a6;text-shadow:0 1px 0 #000,0 0 6px rgba(125,255,138,.35)}
+.rivet{position:relative}.rivet::before,.rivet::after{content:'';position:absolute;top:3px;width:4px;height:4px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#aab3a0,#3a4034);box-shadow:0 1px 0 #000}
+.rivet::before{left:3px}.rivet::after{right:3px}
+.stats .cr{font:400 34px/1 VT323,ui-monospace,monospace;color:#8cff8a;text-shadow:0 0 6px rgba(80,255,100,.55);letter-spacing:.04em;background:#061006;border:1px solid #000;box-shadow:inset 0 0 8px #000;padding:2px 8px 0;border-radius:2px}
+#pwt{font:16px VT323,monospace}
+#mini{box-shadow:inset 0 0 0 1px #000,0 0 0 3px #3a4034,0 0 0 4px #000}
+.stabs{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+.stabs button{min-height:30px;font-size:13px;font-weight:600;background:linear-gradient(#3d4436,#2a2f25);border:1px solid #0c0d09;box-shadow:inset 1px 1px 0 #6a7360;border-radius:2px 2px 0 0;color:var(--mut)}
+.stabs button.on{background:linear-gradient(#55623f,#3c4a2a);color:#e9ffd0;box-shadow:inset 1px 1px 0 #8c9a6a}
+.stabs button.act{color:#c9e59a}.stabs button.rdy{animation:rdy .8s steps(2) infinite;color:#7dff8a}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;align-content:start;min-height:212px}
+#grid .it[hidden]{display:none}
+.it{grid-template-rows:auto auto auto;min-height:0;padding:2px 2px 3px}
+.it canvas{width:100%;height:auto;aspect-ratio:64/40;border:1px solid #000;box-shadow:0 0 0 1px #4c5444}
+.it .nm{font-size:11px;line-height:1.1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:24px;margin-top:2px}
+.it .co{font:15px/1 VT323,monospace}
+.tools button.on{color:#1a0b05;background:#ffd34a}
+.tools button{font-weight:600}
+#info{background:rgba(6,12,6,.88);border:1px solid #2f4a24;box-shadow:inset 0 0 0 1px #000}
+#info .rk{color:#ffd34a}#info .rp{color:#ffd34a}
+.card{background:repeating-linear-gradient(0deg,rgba(255,255,255,.02) 0 1px,transparent 1px 3px),var(--steel);border:2px solid #000;box-shadow:inset 1px 1px 0 var(--hi),inset -1px -1px 0 #15170f,0 0 0 3px #3a4034,0 0 0 4px #000,0 20px 60px #000}
+.card h1{line-height:1.25;font-weight:700;letter-spacing:.03em;text-shadow:3px 3px 0 #000,0 0 18px rgba(255,90,54,.25)}
+.card h1 span{color:var(--acc);text-shadow:3px 3px 0 #3a0e04}
+.ov{background:repeating-linear-gradient(0deg,rgba(0,0,0,.35) 0 1px,transparent 1px 3px),radial-gradient(circle at 50% 35%,rgba(40,48,30,.88),rgba(5,6,4,.97))}
+.mapbox{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center}
+#mapPrev{width:128px;height:128px;image-rendering:pixelated;border:2px solid #000;box-shadow:0 0 0 2px #3a4034}
+#mapName{font-weight:700;color:#d9f5a6}
+.cpane{display:grid;gap:10px;margin:10px 0}
+.cpane[hidden]{display:none}
+.opt{display:grid;grid-template-columns:minmax(150px,1fr) 2fr;gap:6px 12px;align-items:center;font-size:14px}
+.opt>span{color:var(--mut)}
+.opt input[type=range]{width:100%;accent-color:#7dff8a}
+.opt output{font:18px VT323,monospace;color:#8cff8a;margin-left:8px}
+.opt .rng{display:flex;align-items:center}
+.opt label{display:flex;gap:8px;align-items:center}
+#kbList{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:4px 16px}
+.kb{display:grid;grid-template-columns:1fr 84px auto;gap:6px;align-items:center;font-size:14px}
+.kb .key{font:600 13px ui-monospace,monospace;color:#d9f5a6}
+#cfg .card{width:min(820px,100%)}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="wrap"><canvas id="view"></canvas><div id="info" class="panel"></div><div id="pause" hidden>หยุดชั่วคราว · กด P เพื่อเล่นต่อ</div></div>
+ <aside id="side">
+  <div class="brand"><b>IRON FRONTIER</b><span>RTS ยุค 90</span></div>
+  <div class="panel stats rivet"><div><small>เงิน</small><div class="cr">$<span id="cr">00000</span></div></div><div></div>
+   <div id="pw"><span>ไฟฟ้า</span><div class="bars"><i id="pwIn"></i><i id="pwOut"></i></div><span id="pwt">0/0</span></div></div>
+  <canvas id="mini" class="panel" width="192" height="192"></canvas>
+  <div class="stabs" role="tablist"><button data-tab="b" class="on">อาคาร</button><button data-tab="i">ทหาร</button><button data-tab="v">ยานยนต์</button></div>
+  <div id="grid"></div>
+  <div class="tools"><button id="tRep" title="โหมดซ่อมอาคาร (R)">ซ่อม</button><button id="tSell" title="โหมดขายอาคาร (Z)">ขาย</button><button id="bPause">หยุด</button><button id="bCfg" title="ตั้งค่า (F10 / Esc)">ตั้งค่า</button><button id="bHelp">วิธีเล่น</button><button id="bQuit">ยอมแพ้</button></div>
+ </aside>
+</div>
+
+<div id="start" class="ov"><div class="card">
+ <h1>Iron <span>Frontier</span></h1>
+ <p class="sub">เกมวางแผนเรียลไทม์สไตล์ยุค 90 · เก็บแร่ สร้างฐาน ผลิตกองทัพ แล้วทำลายฐานศัตรู</p>
+ <div class="facs">
+  <button class="fac" id="facU"><canvas width="104" height="104"></canvas><span><b>Union · สหภาพเหล็ก</b><p>เกราะหนาและกำลังยิง ยูนิตพิเศษ: รถถังหนัก (ต้องมีศูนย์วิจัย) และทหารระเบิดมือ</p></span></button>
+  <button class="fac" id="facL"><canvas width="104" height="104"></canvas><span><b>League · สันนิบาตเสรี</b><p>ความเร็วและการลอบโจมตี ยูนิตพิเศษ: รถจักรยานยนต์จู่โจม และพลซุ่มยิงระยะไกล</p></span></button>
+ </div>
+ <div class="tabs2"><button id="tOff" class="on">เล่นกับบอท</button><button id="tOn">ออนไลน์ (เซิร์ฟเวอร์ Node)</button></div>
+ <div id="pOff">
+ <div class="row"><label>จำนวนฝ่าย</label><span class="seg"><button data-np="2" class="on">1 ต่อ 1</button><button data-np="4">4 ฝ่าย (คุณ + บอท 3 ตัว)</button></span></div>
+ <div class="row"><label>ความยากบอท</label><span class="seg"><button data-diff="0">ง่าย</button><button data-diff="1" class="on">ปกติ</button><button data-diff="2">ยาก</button></span></div>
+ <div class="mapbox"><canvas id="mapPrev" width="128" height="128" aria-label="ตัวอย่างแผนที่"></canvas><div>
+  <div class="row"><label for="mapSel">แผนที่</label><select id="mapSel"></select> <span id="mapName"></span></div>
+  <div class="row"><label for="seed">Seed แผนที่</label><input type="number" id="seed" min="0"><button class="btn2" id="rseed">สุ่มใหม่</button></div></div></div>
+ <div class="row"><button class="go" id="go">เริ่มเกม</button><label style="min-width:0"><input type="checkbox" id="musChk" checked> เพลง</label><button class="btn2" id="sCfg">ตั้งค่า</button></div>
+ </div>
+ <div id="pOn" hidden>
+  <p class="note warn" id="nNote" hidden>หน้า artifact บน claude.ai ต่อเซิร์ฟเวอร์ภายนอกไม่ได้ โหมดออนไลน์จึงใช้ได้เมื่อเปิดเกมจากเซิร์ฟเวอร์ Node ที่รันเอง (เช่น http://localhost:8080) ซึ่งเสิร์ฟหน้าเกมนี้ให้ด้วย</p>
+  <div class="row" id="srvRow"><label for="srv">เซิร์ฟเวอร์</label><input id="srv" placeholder="ws://localhost:8080" autocomplete="off"></div>
+  <div class="row"><label for="pname">ชื่อของคุณ</label><input id="pname" maxlength="20" placeholder="ผู้บัญชาการ" autocomplete="off"></div>
+  <div id="nJoin">
+   <div class="row"><label></label><button class="go" id="nCreate">สร้างห้องใหม่</button></div>
+   <div class="row"><label for="ncode">รหัสห้อง</label><input id="ncode" maxlength="6" placeholder="ABC123" autocomplete="off" style="text-transform:uppercase;width:130px"><button class="btn2" id="nJoinB">เข้าห้อง</button></div>
+  </div>
+  <div id="lobby" hidden>
+   <div class="row"><label>รหัสห้อง</label><b id="lCode" class="code"></b><button class="btn2 sm" id="lCopy">คัดลอก</button></div>
+   <div id="lSlots"></div>
+   <div class="row"><button class="go" id="lStart">เริ่มเกม</button><button class="go" id="lReady">พร้อม</button><button class="btn2" id="lLeave">ออกจากห้อง</button></div>
+  </div>
+  <p class="note" id="nStat" aria-live="polite"></p>
+ </div>
+ <p class="note">เมาส์: คลิกซ้ายเลือก/ลากกรอบ · คลิกขวาสั่งการ · ลากคลิกขวาหรือปุ่มกลางเลื่อนกล้อง · A+คลิก เคลื่อนแบบโจมตี · S หยุด · Ctrl+1–9 ตั้งกลุ่ม · ลูกศร/ขอบจอ เลื่อนกล้อง (Shift เร็วขึ้น) · ล้อเมาส์ ซูม · เปลี่ยนปุ่มได้ในเมนูตั้งค่า</p>
+ </div></div>
+
+<div id="end" class="ov" hidden><div class="card">
+ <h1 id="endT">ชัยชนะ</h1><div id="endS"></div>
+ <div class="row"><button class="go" id="bAgain">เล่นอีกครั้ง</button><button class="btn2" id="bWatch" hidden>ดูต่อ</button><button class="btn2" id="bVer">ตรวจ replay (deterministic)</button></div>
+ <div id="vres"></div>
+</div></div>
+
+<div id="help" class="ov" hidden><div class="card">
+ <h1>วิธีเล่น</h1>
+ <div class="keys">
+  <kbd>คลิกซ้าย / ลากกรอบ</kbd><span>เลือกยูนิต (Shift เพิ่ม, ดับเบิลคลิกเลือกชนิดเดียวกันบนจอ)</span>
+  <kbd>คลิกขวา</kbd><span>เดิน / โจมตีเป้าหมาย / ส่งรถเก็บแร่ไปที่แร่ / ตั้งจุดรวมพลเมื่อเลือกค่ายทหารหรือโรงงาน</span>
+  <kbd>A แล้วคลิก</kbd><span>เคลื่อนแบบโจมตี: ยิงทุกศัตรูที่เจอระหว่างทาง</span>
+  <kbd>S</kbd><span>หยุด</span>
+  <kbd>Ctrl+1–9 · 1–9</kbd><span>ตั้งกลุ่ม · เรียกกลุ่ม (กดสองครั้งเลื่อนกล้องไปหา)</span>
+  <kbd>ลูกศร · ขอบจอ · มินิแมป</kbd><span>เลื่อนกล้อง กด Shift ค้างเพื่อเร็วขึ้น (คลิกขวาบนมินิแมปสั่งเดิน)</span>
+  <kbd>ลากคลิกขวา · ปุ่มกลาง</kbd><span>จับแผนที่ลาก ปล่อยแล้วกล้องไหลต่อเล็กน้อย</span>
+  <kbd>ล้อเมาส์ · = · -</kbd><span>ซูม 0.75× ถึง 3× ตามตำแหน่งเมาส์</span>
+  <kbd>E · H · Space</kbd><span>เลือกกองทัพทั้งหมด · กล้องกลับฐาน · ไปจุดที่ถูกโจมตีล่าสุด</span>
+  <kbd>R · Z</kbd><span>โหมดซ่อมอาคาร (เสียเงิน) · โหมดขายอาคาร (คืนครึ่งราคาตาม HP)</span>
+  <kbd>P · M · F10/Esc</kbd><span>หยุดชั่วคราว · เปิด/ปิดเพลง · เมนูตั้งค่า (เปลี่ยนปุ่มทั้งหมดได้ มีชุด WASD)</span>
+ </div>
+ <p class="note">แถบขวา: คลิกอาคารเพื่อเริ่มสร้าง เมื่อขึ้น "พร้อมวาง" ให้คลิกอีกครั้งแล้ววางใกล้ฐาน (ไม่เกิน 3 ช่อง) คลิกขวาที่ปุ่มเพื่อยกเลิก ยูนิตกดซ้ำเพื่อเข้าคิว คลิกขวาเพื่อถอนคิว ไฟฟ้าติดลบทำให้ผลิตช้าลงครึ่งหนึ่งและป้อมปืนดับ ปืนแรงกับทหารราบ จรวดและปืนใหญ่แรงกับยานเกราะ ไฟและระเบิดโดนเป็นวง ศูนย์วิจัยปลดล็อกปืนใหญ่วิถีโค้งและรถถังหนัก ยูนิตที่ฆ่าศัตรู 3 และ 7 ตัวจะเลื่อนยศ (★ ยิงแรงขึ้น 15% ต่อขั้น ★★ ฟื้น HP เอง) แร่ค่อย ๆ งอกกลับในทุ่งเดิม แพ้เมื่ออาคารถูกทำลายหมด</p>
+ <div class="row"><button class="go" id="helpX">กลับเข้าเกม</button></div>
+</div></div>
+
+<div id="cfg" class="ov" hidden><div class="card">
+ <h1 style="font-size:34px">ตั้งค่า</h1>
+ <div class="tabs2"><button class="on" data-p="cpCam">กล้องและเมาส์</button><button data-p="cpKey">ปุ่มลัด</button><button data-p="cpSnd">เสียง</button><button data-p="cpGfx">กราฟิก</button><button data-p="cpGame">เกม</button></div>
+ <div class="cpane" id="cpCam"><div class="opt">
+  <span>ความเร็วเลื่อนกล้อง</span><span class="rng"><input type="range" min=".3" max="3" step=".1" data-c="scroll"><output></output></span>
+  <span>เลื่อนแบบนุ่ม (เร่ง/หน่วง และไหลต่อหลังลาก)</span><label><input type="checkbox" data-c="smooth"> เปิด</label>
+  <span>ชนขอบจอเพื่อเลื่อนกล้อง</span><label><input type="checkbox" data-c="edge"> เปิด</label>
+  <span>ลากคลิกขวาเพื่อเลื่อนกล้อง</span><label><input type="checkbox" data-c="rdrag"> เปิด (คลิกขวาสั้น ๆ ยังเป็นการสั่งการ)</label>
+  <span>ซูมแบบนุ่ม</span><label><input type="checkbox" data-c="zsmooth"> เปิด</label>
+ </div></div>
+ <div class="cpane" id="cpKey" hidden><p class="note" style="margin:0">คลิกปุ่มแล้วกดคีย์ใหม่ (Esc ยกเลิก) ลูกศรเลื่อนกล้องได้เสมอ ปุ่ม 1–9 ใช้กับกลุ่ม</p>
+  <div id="kbList"></div><div class="row"><button class="btn2" id="kbWasd">ใช้ชุด WASD เลื่อนกล้อง</button><button class="btn2" id="kbReset">คืนค่าปุ่มเริ่มต้น</button></div></div>
+ <div class="cpane" id="cpSnd" hidden><div class="opt">
+  <span>เสียงรวม</span><span class="rng"><input type="range" min="0" max="1" step=".05" data-c="master" data-fmt="pct"><output></output></span>
+  <span>เอฟเฟกต์</span><span class="rng"><input type="range" min="0" max="1" step=".05" data-c="sfx" data-fmt="pct"><output></output></span>
+  <span>เพลง</span><span class="rng"><input type="range" min="0" max="1" step=".05" data-c="music" data-fmt="pct"><output></output></span>
+  <span>เปิดเพลง</span><label><input type="checkbox" data-c="musOn"> เปิด</label>
+ </div></div>
+ <div class="cpane" id="cpGfx" hidden><div class="opt">
+  <span>ฟิลเตอร์จอ CRT</span><label><input type="checkbox" data-c="crt"> เปิด (เส้นสแกนไลน์และขอบมืด)</label>
+  <span>ความเข้มสแกนไลน์</span><span class="rng"><input type="range" min="0" max=".7" step=".05" data-c="scan" data-fmt="pct"><output></output></span>
+  <span>ขนาดพิกเซล</span><select data-c="pix"><option value="1">1× คมชัด</option><option value="2">2× ย้อนยุค (ความละเอียดต่ำ)</option><option value="3">3× ยุค 320×200</option></select>
+  <span>ขอบดำรอบยูนิต</span><label><input type="checkbox" data-c="outline"> เปิด</label>
+  <span>เอฟเฟกต์</span><select data-c="fx"><option value="high">เต็ม (ควัน ฝุ่น เศษระเบิด)</option><option value="low">ประหยัด</option></select>
+  <span>จอสั่นเมื่อระเบิด</span><label><input type="checkbox" data-c="shake"> เปิด</label>
+  <span>แถบพลังชีวิต</span><select data-c="hp"><option value="dmg">เมื่อเสียหายหรือถูกเลือก</option><option value="all">แสดงทั้งหมด</option><option value="sel">เฉพาะที่เลือก</option></select>
+  <span>แถบ tick/hash มุมจอ</span><label><input type="checkbox" data-c="dbg"> เปิด</label>
+ </div></div>
+ <div class="cpane" id="cpGame" hidden><div class="opt">
+  <span>ความเร็วเกม (เล่นกับบอทเท่านั้น)</span><select data-c="speed"><option value="0.75">ช้า 0.75×</option><option value="1">ปกติ</option><option value="1.25">เร็ว 1.25×</option><option value="1.5">เร็วมาก 1.5×</option></select>
+ </div></div>
+ <div class="row"><button class="go" id="cfgX">ตกลง</button><button class="btn2" id="cfgReset">คืนค่าเริ่มต้น (ยกเว้นปุ่ม)</button></div>
+</div></div>
+
+<div id="desync" class="ov" hidden><div class="card" style="width:min(520px,100%)"><h1 style="font-size:32px">เกมหลุดซิงก์</h1><p class="sub" id="dsT"></p><div class="row"><button class="btn2" id="dsSave">บันทึกไฟล์ debug</button><button class="go" id="dsClose">กลับหน้าแรก</button></div></div></div>
+<div id="confirm" class="ov" hidden><div class="card" style="width:min(420px,100%)"><h1 style="font-size:32px">ยอมแพ้?</h1><p class="sub">เกมจะจบและนับเป็นแพ้</p><div class="row"><button class="go" id="cYes">ยอมแพ้</button><button class="btn2" id="cNo">เล่นต่อ</button></div></div></div>
+
+<script>
+/*SIM*/
+</script>
+<script>
+/*CLIENT*/
+</script>
+</body>
+</html>
