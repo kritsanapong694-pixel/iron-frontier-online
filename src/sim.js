@@ -4,25 +4,42 @@ const MW=64,MH=64,N=MW*MH,U=1000,TPS=15;
 const B={
  cc:{n:'ศูนย์บัญชาการ',w:3,h:3,cost:0,pw:20,hp:1500,req:null,sight:7,d:'สร้างอาคาร'},
  power:{n:'โรงไฟฟ้า',w:2,h:2,cost:300,pw:100,hp:400,req:'cc',sight:4,d:'จ่ายไฟ +100'},
- refinery:{n:'โรงแยกแร่',w:3,h:2,cost:1400,pw:-30,hp:900,req:'power',sight:5,d:'รับแร่ แถมรถเก็บแร่ 1 คัน'},
+ refinery:{n:'โรงแยกแร่',w:3,h:2,cost:1500,pw:-30,hp:900,req:'power',sight:5,d:'รับแร่ แถมรถเก็บแร่ 1 คัน'},
  barracks:{n:'ค่ายทหาร',w:2,h:2,cost:400,pw:-20,hp:500,req:'power',sight:5,prod:'inf',d:'ผลิตทหารราบ'},
  factory:{n:'โรงงานรถถัง',w:3,h:3,cost:1500,pw:-40,hp:1000,req:'refinery',sight:5,prod:'veh',d:'ผลิตยานพาหนะ'},
- turret:{n:'ป้อมปืน',w:1,h:1,cost:600,pw:-20,hp:400,req:'barracks',sight:7,wp:{dmg:30,cd:1.5,rng:6,t:'cannon'},d:'ป้องกันฐาน ดับเมื่อไฟไม่พอ'}
+ tech:{n:'ศูนย์วิจัย',w:2,h:2,cost:1200,pw:-60,hp:700,req:'factory',sight:6,d:'ปลดล็อกปืนใหญ่วิถีโค้งและรถถังหนัก'},
+ gtower:{n:'ป้อมปืนกล',w:1,h:1,cost:450,pw:-10,hp:350,req:'barracks',sight:6,wp:{dmg:12,cd:.6,rng:5,t:'bullet'},d:'ยิงเร็ว แรงกับทหารราบ'},
+ turret:{n:'ป้อมปืนใหญ่',w:1,h:1,cost:650,pw:-20,hp:450,req:'factory',sight:7,wp:{dmg:32,cd:1.5,rng:6,t:'cannon'},d:'แรงกับยานเกราะ ดับเมื่อไฟไม่พอ'}
 };
 const UD={
- rifle:{n:'ทหารปืนไรเฟิล',cost:100,hp:50,wp:{dmg:8,cd:1,rng:4,t:'bullet'},spd:1.5,ar:'inf',cat:'inf',req:'barracks',d:'แรงกับทหารราบ'},
- rocket:{n:'ทหารจรวด',cost:300,hp:45,wp:{dmg:30,cd:2,rng:5,t:'rocket'},spd:1.2,ar:'inf',cat:'inf',req:'barracks',d:'แรงกับยานเกราะ'},
- harv:{n:'รถเก็บแร่',cost:1200,hp:600,spd:1.5,ar:'heavy',cat:'veh',req:'factory',sight:4,d:'เก็บแร่ส่งโรงแยกแร่'},
- tank:{n:'รถถังหลัก',cost:800,hp:300,wp:{dmg:35,cd:1.5,rng:5,t:'cannon'},spd:2,ar:'heavy',cat:'veh',req:'factory',d:'ยานเกราะหลัก'},
- heavy:{n:'รถถังหนัก',cost:1500,hp:600,wp:{dmg:70,cd:2,rng:5,t:'cannon'},spd:1.2,ar:'heavy',cat:'veh',req:'factory',fac:'union',d:'เกราะหนา ยิงแรง (Union)'},
- bike:{n:'รถจักรยานยนต์จู่โจม',cost:500,hp:120,wp:{dmg:20,cd:1,rng:4,t:'rocket'},spd:3.5,ar:'light',cat:'veh',req:'factory',fac:'league',d:'เร็ว ลอบโจมตี (League)'}
+ rifle:{n:'ทหารปืนไรเฟิล',cost:100,hp:50,wp:{dmg:8,cd:1,rng:4,t:'bullet'},spd:1.5,ar:'inf',cat:'inf',req:'barracks',d:'ถูกและเร็ว แรงกับทหารราบ'},
+ rocket:{n:'ทหารจรวด',cost:250,hp:45,wp:{dmg:30,cd:2,rng:5,t:'rocket'},spd:1.2,ar:'inf',cat:'inf',req:'barracks',d:'แรงกับยานเกราะ'},
+ flame:{n:'ทหารพ่นไฟ',cost:250,hp:70,wp:{dmg:16,cd:.8,rng:2.5,t:'flame',spl:900},spd:1.4,ar:'inf',cat:'inf',req:'barracks',d:'ระยะใกล้ ไฟลามเป็นวง เผาทหารและอาคาร'},
+ grenadier:{n:'ทหารระเบิดมือ',cost:250,hp:55,wp:{dmg:16,cd:1.8,rng:4.5,t:'grenade',spl:700},spd:1.3,ar:'inf',cat:'inf',req:'barracks',fac:'union',d:'ขว้างระเบิดโดนเป็นวง (Union)'},
+ sniper:{n:'พลซุ่มยิง',cost:350,hp:45,wp:{dmg:55,cd:2.5,rng:7,t:'snipe'},spd:1.3,ar:'inf',cat:'inf',req:'barracks',fac:'league',d:'ยิงไกล นัดเดียวจอดทหารราบ (League)'},
+ harv:{n:'รถเก็บแร่',cost:1100,hp:600,spd:1.5,ar:'heavy',cat:'veh',req:'factory',sight:4,d:'เก็บแร่ส่งโรงแยกแร่'},
+ jeep:{n:'รถจี๊ปลาดตระเวน',cost:450,hp:160,wp:{dmg:10,cd:.6,rng:4.5,t:'bullet'},spd:3.2,ar:'light',cat:'veh',req:'factory',sight:8,d:'เร็ว มองไกล ไล่ทหารราบ'},
+ tank:{n:'รถถังหลัก',cost:750,hp:320,wp:{dmg:35,cd:1.5,rng:5,t:'cannon'},spd:2,ar:'heavy',cat:'veh',req:'factory',d:'ยานเกราะหลัก'},
+ bike:{n:'รถจักรยานยนต์จู่โจม',cost:500,hp:140,wp:{dmg:26,cd:1,rng:4,t:'rocket'},spd:3.6,ar:'light',cat:'veh',req:'factory',fac:'league',d:'เร็ว ลอบโจมตี (League)'},
+ heavy:{n:'รถถังหนัก',cost:1500,hp:650,wp:{dmg:70,cd:2,rng:5,t:'cannon'},spd:1.2,ar:'heavy',cat:'veh',req:'tech',fac:'union',d:'เกราะหนา ยิงแรง (Union)'},
+ arty:{n:'ปืนใหญ่วิถีโค้ง',cost:1100,hp:140,sight:6,wp:{dmg:60,cd:3.5,rng:8.5,t:'shell',spl:1300},spd:1.3,ar:'light',cat:'veh',req:'tech',d:'ยิงไกลมาก ระเบิดเป็นวง แต่บอบบาง'}
 };
-const MULT={bullet:{inf:100,light:60,heavy:25,bld:25},rocket:{inf:35,light:100,heavy:100,bld:70},cannon:{inf:45,light:90,heavy:100,bld:80}};
+const MULT={
+ bullet:{inf:100,light:60,heavy:25,bld:25},
+ rocket:{inf:35,light:100,heavy:100,bld:70},
+ cannon:{inf:45,light:90,heavy:100,bld:80},
+ flame:{inf:100,light:70,heavy:35,bld:100},
+ grenade:{inf:90,light:70,heavy:45,bld:70},
+ snipe:{inf:100,light:20,heavy:8,bld:5},
+ shell:{inf:90,light:80,heavy:60,bld:90}
+};
 const bt=c=>Math.max(45,Math.round(c*15/120));
 const KC={};
-Object.keys(B).forEach((k,i)=>{KC[k]=i+1;const d=B[k];d.bt=bt(d.cost);if(d.wp){d.wp.cdT=Math.round(d.wp.cd*TPS);d.wp.rU=d.wp.rng*U}});
+Object.keys(B).forEach((k,i)=>{KC[k]=i+1;const d=B[k];d.bt=bt(d.cost);if(d.wp){d.wp.cdT=Math.round(d.wp.cd*TPS);d.wp.rU=Math.round(d.wp.rng*U)}});
 Object.keys(UD).forEach((k,i)=>{KC[k]=i+20;const d=UD[k];d.sp=Math.round(d.spd*U/TPS);d.bt=bt(d.cost);d.rad=k==='harv'?420:d.cat==='inf'?220:380;
- if(d.wp){d.wp.cdT=Math.round(d.wp.cd*TPS);d.wp.rU=d.wp.rng*U;d.sight=d.wp.rng+2}});
+ if(d.wp){d.wp.cdT=Math.round(d.wp.cd*TPS);d.wp.rU=Math.round(d.wp.rng*U);d.sight=d.sight||Math.ceil(d.wp.rng)+2}d.acq=d.wp?Math.max(d.sight,Math.ceil(d.wp.rng)):0});
+const MAPS={frontier:{n:'ชายแดน',th:'grass'},canyon:{n:'หุบเขาทราย',th:'desert'},lakes:{n:'ทะเลสาบน้ำแข็ง',th:'snow'},plains:{n:'ทุ่งกว้าง',th:'autumn'}};
+const RANKS=[0,3,7];
 const CAP=700;
 function mulberry(a){a|=0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return (t^t>>>14)>>>0}}
 const isqrt=n=>Math.floor(Math.sqrt(n));
@@ -48,7 +65,7 @@ function genMap4(seed){
  field(18,6,2,450);field(6,18,2,450);field(21,21,2,600);field(31,31,2,800);
  return {ter,ore};
 }
-function genMap(seed,np){
+function genFrontier(seed,np){
  if(np>2)return genMap4(seed);
  const R=mulberry(seed),ri=n=>R()%n;
  const ter=new Uint8Array(N),ore=new Int32Array(N);
@@ -72,6 +89,74 @@ function genMap(seed,np){
  return {ter,ore};
 }
 
+
+// symmetric map helper: 2 players = point symmetry, 4 players = mirror on both axes
+function symMap(np){
+ const ter=new Uint8Array(N),ore=new Int32Array(N);
+ const M=np>2?(x,y)=>[[x,y],[MW-1-x,y],[x,MH-1-y],[MW-1-x,MH-1-y]]:(x,y)=>[[x,y],[MW-1-x,MH-1-y]];
+ const setT=(x,y,v)=>{if(!inb(x,y))return;for(const [X,Y] of M(x,y))ter[Y*MW+X]=v};
+ const setO=(x,y,v)=>{if(!inb(x,y)||ter[y*MW+x])return;for(const [X,Y] of M(x,y))if(!ter[Y*MW+X])ore[Y*MW+X]=v};
+ const disk=(cx,cy,r,v)=>{for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)if(dx*dx+dy*dy<=r*r+r)setT(cx+dx,cy+dy,v)};
+ return {ter,ore,setT,setO,disk};
+}
+function field(m,R,cx,cy,r,a){for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(dx*dx+dy*dy>r*r+1)continue;const v=R()%10;if(v<2)continue;m.setO(cx+dx,cy+dy,a+(R()%5)*50)}}
+function clearBases(m){for(let y=2;y<=15;y++)for(let x=2;x<=15;x++)m.setT(x,y,0)}
+// carve a straight 3-wide path if the bases are not connected
+function connect(m,np){
+ const ter=m.ter,seen=new Uint8Array(N),q=[8*MW+8];seen[q[0]]=1;
+ for(let h=0;h<q.length;h++){const c=q[h],cx=c%MW,cy=(c/MW)|0;for(let k=0;k<4;k++){const nx=cx+DX[k],ny=cy+DY[k];if(!inb(nx,ny))continue;const n=ny*MW+nx;if(!seen[n]&&ter[n]===0){seen[n]=1;q.push(n)}}}
+ const goals=np>2?[[55,8],[8,55],[55,55]]:[[55,55]];
+ for(const [gx,gy] of goals)if(!seen[gy*MW+gx]){const n=Math.max(Math.abs(gx-8),Math.abs(gy-8));
+  for(let s=0;s<=n;s++){const x=Math.round(8+(gx-8)*s/n),y=Math.round(8+(gy-8)*s/n);for(let k=-1;k<=1;k++){m.setT(x+k,y,0);m.setT(x,y+k,0)}}}
+}
+function genCanyon(seed,np){
+ const R=mulberry(seed^0xC4A1),ri=n=>R()%n,m=symMap(np);
+ if(np>2){
+  // ridge across each corner with two passes, rocky ring round a rich centre
+  const pass=[4+ri(8),16+ri(8)];
+  for(let x=0;x<32;x++){const y=30-x;if(y<0)continue;if(pass.some(p=>Math.abs(x-p)<=1))continue;m.setT(x,y,2);m.setT(x+1,y,2)}
+  for(let a=0;a<32;a++)for(let b=0;b<32;b++){const d=Math.max(31.5-a,31.5-b);if(d>=7&&d<8.6&&Math.abs(a-b)>2)m.setT(a,b,2)}
+ }else{
+  for(const c of [40,63]){const gaps=c===63?[14+ri(8),30+ri(4)]:[6+ri(6),22+ri(8)];
+   for(let x=0;x<MW;x++){const y=c-x;if(y<0||y>=MH)continue;const t=c===63?x:x;if(gaps.some(g=>Math.abs(t-g)<=1))continue;
+    if(c===63&&x>31)continue;m.setT(x,y,2);if(x+1<MW)m.setT(x+1,y,2)}}
+ }
+ for(let i=0;i<14;i++){let x=ri(32),y=ri(32);if(Math.abs(x-8)+Math.abs(y-8)<16)continue;const n=2+ri(4);for(let j=0;j<n;j++){m.setT(x,y,2);x+=ri(3)-1;y+=ri(3)-1}}
+ clearBases(m);
+ field(m,R,18,6,2,450);field(m,R,6,18,2,450);
+ if(np>2){field(m,R,31,31,3,900);field(m,R,22,10,2,500);field(m,R,10,22,2,500)}
+ else{field(m,R,31,31,3,900);field(m,R,26,12,2,550);field(m,R,12,26,2,550);field(m,R,44,6,2,500)}
+ connect(m,np);return m;
+}
+function genLakes(seed,np){
+ const R=mulberry(seed^0x1A4E),ri=n=>R()%n,m=symMap(np);
+ // big central lake with an ore island joined by fords
+ for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const dx=x-31.5,dy=y-31.5,d=dx*dx+dy*dy;if(d<=12*12&&d>4.5*4.5)m.setT(x,y,1)}
+ const fords=np>2?[[1,1],[-1,1],[1,-1],[-1,-1]]:[[1,-1],[-1,1]];
+ for(const [sx,sy] of fords)for(let r=4;r<=13;r++)for(let k=-1;k<=1;k++){const x=Math.round(31.5+sx*r*.7071)+k,y=Math.round(31.5+sy*r*.7071);if(inb(x,y))m.ter[y*MW+x]=0;if(inb(x,y+k))m.ter[(y+k)*MW+x]=0}
+ for(let i=0;i<5;i++){const x=4+ri(26),y=4+ri(26);if(Math.abs(x-8)+Math.abs(y-8)<17)continue;m.disk(x,y,1+ri(2),1)}
+ for(let i=0;i<8;i++){let x=ri(32),y=ri(32);if(Math.abs(x-8)+Math.abs(y-8)<15)continue;const n=2+ri(4);for(let j=0;j<n;j++){m.setT(x,y,2);x+=ri(3)-1;y+=ri(3)-1}}
+ clearBases(m);
+ field(m,R,18,6,2,450);field(m,R,6,18,2,450);field(m,R,31,31,3,1000);field(m,R,20,22,2,500);
+ if(np<=2)field(m,R,44,8,2,500);
+ connect(m,np);return m;
+}
+function genPlains(seed,np){
+ const R=mulberry(seed^0x9A11),ri=n=>R()%n,m=symMap(np);
+ for(let i=0;i<7;i++){let x=ri(32),y=ri(32);if(Math.abs(x-8)+Math.abs(y-8)<16)continue;const n=2+ri(3);for(let j=0;j<n;j++){m.setT(x,y,2);x+=ri(3)-1;y+=ri(3)-1}}
+ for(let i=0;i<2;i++){const x=12+ri(18),y=12+ri(18);if(Math.abs(x-8)+Math.abs(y-8)<18)continue;m.disk(x,y,1+ri(2),1)}
+ clearBases(m);
+ field(m,R,18,6,2,500);field(m,R,6,18,2,500);field(m,R,22,22,2,600);field(m,R,31,31,3,700);field(m,R,30,10,2,550);field(m,R,10,30,2,550);
+ if(np<=2){field(m,R,46,10,2,550);field(m,R,10,46,2,550)}
+ connect(m,np);return m;
+}
+function mapKey(map,seed){const ks=Object.keys(MAPS);return MAPS[map]?map:ks[(seed>>>0)%ks.length]}
+function genMap(seed,np,map){
+ const k=mapKey(map,seed);
+ const m=k==='canyon'?genCanyon(seed,np):k==='lakes'?genLakes(seed,np):k==='plains'?genPlains(seed,np):genFrontier(seed,np);
+ return {ter:m.ter,ore:m.ore,key:k};
+}
+
 const gS=new Int32Array(N),came=new Int32Array(N),stp=new Int32Array(N),cl=new Int32Array(N);let st=0;
 const hf=[],hn=[];
 function hpush(f,n){let i=hf.length;hf.push(f);hn.push(n);while(i>0){const p=(i-1)>>1;if(hf[p]<f||(hf[p]===f&&hn[p]<n))break;hf[i]=hf[p];hn[i]=hn[p];i=p}hf[i]=f;hn[i]=n}
@@ -83,7 +168,7 @@ function hpop(){const n=hn[0];const lf=hf.pop(),ln=hn.pop();const L=hf.length;if
 class Game{
  constructor(o){
   this.o=o;this.seed=o.seed>>>0;this.tick=0;
-  this.np=o.factions.length;const m=genMap(this.seed,this.np);this.ter=m.ter;this.ore=m.ore;
+  this.np=o.factions.length;const m=genMap(this.seed,this.np,o.map);this.ter=m.ter;this.ore=m.ore;this.map=m.key;this.oreMax=Int32Array.from(m.ore);
   this.ents=[];this.byId=new Map();this.nid=1;this.bmap=new Int32Array(N);
   this.rng=mulberry(this.seed^0x5bd1e995);this.cq=new Map();this.events=[];this.log=[];this.hashes=[];
   this.headless=!!o.headless;this.over=false;this.winner=-1;this.cells=null;
@@ -121,6 +206,7 @@ class Game{
   this.separate();
   if(this.ents.some(e=>e.dead))this.reap();
   if(T%3===0)this.updFog();
+  if(T%60===30)this.regrow();
   if(T%15===0)this.checkEnd();
   this.tick++;
   if(this.tick%30===0)this.hashes.push(this.hash());
@@ -149,6 +235,9 @@ class Game{
    p.cr-=d.cost;p.q[d.cat].push(c.kind);break}
   case 'untrain':{const q=p.q[c.cat];if(!q||!q.length)break;const k=q.pop();p.cr+=UD[k].cost;if(!q.length)p.pp[c.cat]=0;break}
   case 'rally':{const b=this.byId.get(c.bid);if(b&&b.isB&&b.owner===c.p)b.rally=[c.x|0,c.y|0];break}
+  case 'repair':{const b=this.byId.get(c.bid);if(b&&b.isB&&!b.dead&&b.owner===c.p)b.rep=b.rep?0:(b.hp<b.mhp?1:0);break}
+  case 'sell':{const b=this.byId.get(c.bid);if(!b||!b.isB||b.dead||b.owner!==c.p||b.kind==='cc')break;
+   const v=Math.floor(B[b.kind].cost*b.hp/b.mhp/2);p.cr+=v;b.dead=1;this.ev({k:'sold',x:b.x,y:b.y,w:b.w,o:c.p,v});this.power();break}
   case 'surrender':p.lost=true;this.checkEnd();break;
   }
  }
@@ -228,20 +317,34 @@ class Game{
  }
  fire(a,t,wp){
   a.cd=wp.cdT;a.fx=t.x-a.x;a.fy=t.y-a.y;
-  let dmg=Math.floor(wp.dmg*MULT[wp.t][t.isB?'bld':UD[t.kind].ar]/100);if(dmg<1)dmg=1;
-  t.hp-=dmg;
+  const vet=100+15*(a.rank|0);
   let hx=t.x,hy=t.y;if(t.isB){hx+=((a.id*37+this.tick*13)%(t.w*600))-t.w*300;hy+=((a.id*53+this.tick*7)%(t.h*600))-t.h*300}
   this.ev({k:'shot',w:wp.t,x:a.x,y:a.y,tx:hx,ty:hy,o:a.owner,a:a.id});
+  this.hurt(a,t,Math.floor(wp.dmg*vet/100),wp.t);
+  if(wp.spl){const r=wp.spl,r2=r*r,cx=t.isB?t.x:hx,cy=t.isB?t.y:hy;
+   for(const e of this.ents){if(e===t||e.dead||e.owner===a.owner)continue;
+    let d2;if(e.isB){const x0=e.tx*U,y0=e.ty*U,qx=Math.max(x0,Math.min(x0+e.w*U,cx)),qy=Math.max(y0,Math.min(y0+e.h*U,cy));d2=(qx-cx)**2+(qy-cy)**2}
+    else d2=(e.x-cx)**2+(e.y-cy)**2;
+    if(d2>r2)continue;const f=100-Math.floor(50*d2/r2);
+    this.hurt(a,e,Math.floor(wp.dmg*vet/100*f/100),wp.t)}}
+ }
+ hurt(a,t,base,wt){
+  if(t.dead)return;
+  let dmg=Math.floor(base*MULT[wt][t.isB?'bld':UD[t.kind].ar]/100);if(dmg<1)dmg=1;
+  t.hp-=dmg;
   const tp=this.players[t.owner];
   tp.hitAt=this.tick;tp.hitX=a.x;tp.hitY=a.y;tp.hitB=t.isB||t.kind==='harv';
   if(t.hp<=0&&!t.dead){t.dead=1;this.players[a.owner].stats.kills++;tp.stats.lost++;
+   if(!a.isB&&!a.dead){a.kills=(a.kills|0)+1;const r=a.kills>=RANKS[2]?2:a.kills>=RANKS[1]?1:0;if(r>(a.rank|0)){a.rank=r;this.ev({k:'rank',id:a.id,o:a.owner,r})}}
    this.ev({k:'die',x:t.x,y:t.y,b:t.isB,w:t.isB?t.w:0,kind:t.kind,o:t.owner})}
   else if(!t.isB&&!t.target&&UD[t.kind].wp&&t.order!=='move'){t.target=a.id;t.auto=1}
  }
  updB(b){
-  if(b.kind!=='turret')return;
-  const p=this.players[b.owner];if(b.cd>0)b.cd--;if(p.low)return;
-  const wp=B.turret.wp;
+  const p=this.players[b.owner];
+  if(b.rep&&(this.tick+b.id)%5===0){const h=Math.min(b.mhp-b.hp,Math.max(6,b.mhp/60|0)),cost=Math.max(1,Math.floor(h*Math.max(B[b.kind].cost,1000)/(2*b.mhp)));
+   if(h<=0||p.cr<cost)b.rep=0;else{p.cr-=cost;b.hp+=h;if(b.hp>=b.mhp)b.rep=0}}
+  const wp=B[b.kind].wp;if(!wp)return;
+  if(b.cd>0)b.cd--;if(p.low)return;
   let t=b.target&&this.byId.get(b.target);
   if(!t||t.dead||!this.inRange(b,t,wp.rU)){b.target=0;t=null;
    if((this.tick+b.id)%5===0){t=this.nearestEnemy(b,wp.rU);if(t)b.target=t.id}}
@@ -250,15 +353,16 @@ class Game{
  updU(u){
   if(u.cd>0)u.cd--;
   const d=UD[u.kind];
+  if(u.rank===2&&u.hp<u.mhp&&(this.tick+u.id)%30===0)u.hp=Math.min(u.mhp,u.hp+Math.max(1,u.mhp/50|0));
   if(u.kind==='harv'){this.harvest(u);return}
   if(u.target){const t=this.byId.get(u.target);
-   if(!t||t.dead||(u.auto&&this.dist2(u,t)>((d.sight+3)*U)**2)){
+   if(!t||t.dead||(u.auto&&this.dist2(u,t)>((d.acq+3)*U)**2)){
     u.target=0;u.auto=0;
     if(u.order==='attack'){u.order='idle';u.path=null}
     else if(u.order==='amove')u.path=this.findPath(u,u.gx,u.gy);
     else u.path=null}}
   if(!u.target&&d.wp&&(u.order==='idle'||u.order==='amove')&&(this.tick+u.id)%6===0){
-   const t=this.nearestEnemy(u,d.sight*U);if(t){u.target=t.id;u.auto=1}}
+   const t=this.nearestEnemy(u,d.acq*U);if(t){u.target=t.id;u.auto=1}}
   if(u.target&&u.order!=='move'){this.engage(u,this.byId.get(u.target),d.wp);return}
   if(u.order==='move'||u.order==='amove'){
    if(this.moveAlong(u)||this.stuck(u)){u.order='idle';u.path=null}}
@@ -331,6 +435,13 @@ class Game{
    if(this.pass(ni)||!this.pass(this.tileOf(e))){e.x=nx;e.y=ny}}
   for(const i of used)cells[i].length=0;
  }
+ regrow(){
+  const ore=this.ore,mx=this.oreMax,T=this.tick;
+  for(let i=0;i<N;i++){const m=mx[i];if(!m||this.bmap[i])continue;const o=ore[i];
+   if(o>0){if(o<m)ore[i]=Math.min(m,o+12)}
+   else if((i*7+((T/60)|0))%9===0){const x=i%MW,y=(i/MW)|0;
+    if((x>0&&ore[i-1]>0)||(x<MW-1&&ore[i+1]>0)||(y>0&&ore[i-MW]>0)||(y<MH-1&&ore[i+MW]>0))ore[i]=40}}
+ }
  reap(){
   for(const e of this.ents)if(e.dead){this.byId.delete(e.id);
    if(e.isB)for(let y=e.ty;y<e.ty+e.h;y++)for(let x=e.tx;x<e.tx+e.w;x++)this.bmap[y*MW+x]=0}
@@ -398,11 +509,14 @@ class Game{
   if(!p.build){const k=this.botNext(p,cnt);if(k&&p.cr>=B[k].cost&&this.hasReq(me,B[k].req))Q({t:'build',kind:k})}
   else if(p.build.ready){const s=this.botSpot(me,p.build.kind,cc,ddx,ddy);if(s)Q({t:'place',x:s[0],y:s[1]})}
   const saving=!p.build&&this.botNext(p,cnt);const res=saving?Math.min(1500,B[saving].cost):0;
-  if(cnt.barracks&&p.q.inf.length<2&&p.cr>=300+res)Q({t:'train',kind:this.rng()%10<6?'rifle':'rocket'});
+  if(cnt.barracks&&p.q.inf.length<2&&p.cr>=300+res){const r=this.rng()%10,sp=p.fac==='union'?'grenadier':'sniper';
+   Q({t:'train',kind:r<4?'rifle':r<6?'rocket':r<8?'flame':r===9||p.fac==='union'?sp:'rocket'})}
   if(cnt.factory&&p.q.veh.length<1){
    const want=Math.min(4,(cnt.refinery||0)*2);
-   if((cnt.harv||0)<want){if(p.cr>=1200)Q({t:'train',kind:'harv'})}
-   else if(p.cr>=900+res){const sp=p.fac==='union'?'heavy':'bike';Q({t:'train',kind:this.rng()%10<5?'tank':sp})}}
+   if((cnt.harv||0)<want){if(p.cr>=1100)Q({t:'train',kind:'harv'})}
+   else if(p.cr>=900+res){const r=this.rng()%10;let k=r<4?'tank':r<6?'jeep':p.fac==='union'?'tank':'bike';
+    if(cnt.tech&&r>=6)k=r<8?'arty':p.fac==='union'?'heavy':'bike';Q({t:'train',kind:k})}}
+  if(this.tick%45===b.p*7%45)for(const e of mine)if(e.isB&&!e.rep&&e.hp<e.mhp*.6&&p.cr>800){Q({t:'repair',bid:e.id});break}
   const army=mine.filter(e=>!e.isB&&e.kind!=='harv');
   const idle=army.filter(e=>e.order==='idle'&&!e.target);
   if(this.tick-p.hitAt<45&&p.hitB){
@@ -418,15 +532,15 @@ class Game{
  }
  botNext(p,cnt){
   if(p.low||(p.pwIn-p.pwOut<20&&(cnt.refinery||0)>0))return 'power';
-  const order=['power','refinery','barracks','factory','power','turret','refinery','power','turret','turret','power','turret'];
+  const order=['power','refinery','barracks','gtower','factory','power','turret','refinery','power','tech','gtower','turret','power','turret','power','turret'];
   const tally={};for(const k of order){tally[k]=(tally[k]||0)+1;if((cnt[k]||0)<tally[k])return k}
   if(p.pwIn-p.pwOut<40)return 'power';
-  if((cnt.turret||0)<7&&p.cr>2500)return 'turret';
+  if((cnt.turret||0)+(cnt.gtower||0)<9&&p.cr>2500)return (cnt.turret||0)>(cnt.gtower||0)?'gtower':'turret';
   return null;
  }
  botSpot(me,kind,cc,ddx,ddy){
-  const d=B[kind],off=kind==='turret'?5:kind==='refinery'?-1:1;
-  const cx=cc.tx+1+ddx*off,cy=cc.ty+1+ddy*off,pad=kind==='turret'?0:1;
+  const tw=kind==='turret'||kind==='gtower';const d=B[kind],off=tw?5:kind==='refinery'?-1:1;
+  const cx=cc.tx+1+ddx*off,cy=cc.ty+1+ddy*off,pad=tw?0:1;
   for(const [dx,dy] of SPIRAL){const tx=cx+dx-(d.w>>1),ty=cy+dy-(d.h>>1);
    if(!this.canPlace(me,kind,tx,ty))continue;
    let ok=true;
@@ -438,10 +552,11 @@ class Game{
   let h=0x811c9dc5|0;const m=v=>{h=Math.imul(h^(v|0),16777619)};
   m(this.tick);
   for(const p of this.players){m(p.cr);m(p.build?p.build.prog:-1);m(p.q.inf.length);m(p.q.veh.length);m(p.pp.inf);m(p.pp.veh)}
-  for(const e of this.ents){m(e.id);m(KC[e.kind]);m(e.owner);m(e.x);m(e.y);m(e.hp);m(e.load||0)}
+  for(const e of this.ents){m(e.id);m(KC[e.kind]);m(e.owner);m(e.x);m(e.y);m(e.hp);m(e.load||0);m(e.rank||0)}
+  let os=0;for(let i=0;i<N;i++)os=os+this.ore[i]|0;m(os);
   return h>>>0;
  }
 }
-return {Game,B,UD,MULT,MW,MH,N,U,TPS,CAP,genMap,mulberry,KC};
+return {Game,B,UD,MULT,MAPS,RANKS,MW,MH,N,U,TPS,CAP,genMap,mapKey,mulberry,KC};
 })();
 if(typeof module!=='undefined')module.exports=SIM;
